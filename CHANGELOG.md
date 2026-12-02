@@ -10,3 +10,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - The gem's scaffolding: `ComicBookSource`, scripts, RSpec and RuboCop
 - `ComicBookSource::Item`: one comic book file a source has: its stable `id`, `title`, and what else the source knows: `cover_url`, `file_size`, `format`, such as "cbz", `number`, `publisher`, `series` and `year`
+- `ComicBookSource::Group`: a place in a source to browse into, such as a folder or a series, with a stable `id` and a `title`
+- `ComicBookSource::Listing`: one page of groups and items, and the `next_cursor` where the next page starts, `nil` on the last page

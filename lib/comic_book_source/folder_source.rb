@@ -1,3 +1,4 @@
+require 'fileutils'
 require 'uri'
 
 module ComicBookSource
@@ -10,17 +11,20 @@ module ComicBookSource
     # The formats of the files listed as items, as lowercase extensions
     FORMATS = %w[cb7 cba cbr cbt cbz epub pdf].freeze
 
-    attr_reader :name, :page_size, :root
+    attr_reader :chunk_size, :name, :page_size, :root
 
     # - root: the folder
+    # - chunk_size: how many bytes a download copies between progress reports
     # - name: the source's name, the folder's name unless given
     # - page_size: how many groups and items, together, a listing has at most
-    def initialize root:, name: nil, page_size: 100
+    def initialize root:, chunk_size: 1_048_576, name: nil, page_size: 100
+      raise ArgumentError, 'A chunk needs room for at least one byte.' unless chunk_size.positive?
       raise ArgumentError, 'A page needs room for at least one group or item.' unless page_size.positive?
 
-      @root      = root
-      @name      = name || File.basename(root)
-      @page_size = page_size
+      @root       = root
+      @chunk_size = chunk_size
+      @name       = name || File.basename(root)
+      @page_size  = page_size
     end
 
     # The folder, as a file URL
@@ -60,7 +64,57 @@ module ComicBookSource
       page groups:, items:, cursor:
     end
 
+    # Copies the item's file into the folder to, making it when it isn't there, under the same name, a
+    # chunk at a time, and returns the copy's path.
+    #
+    # Yields a DownloadProgress before the first chunk and after each one. When the block raises, the
+    # copy stops, its partial file is removed, and the error is raised.
+    def download item, to:, &progress
+      file        = file_path item
+      destination = File.join to, File.basename(file)
+
+      FileUtils.mkdir_p to
+      raise DestinationExistsError, destination if File.exist? destination
+
+      copy(file:, destination:, &progress)
+      destination
+    end
+
     private
+
+    # Copies file to destination a chunk at a time, yielding progress, and removes the partial copy
+    # when it doesn't finish. A file already at destination is never opened, so never removed.
+    def copy file:, destination:
+      total_bytes   = File.size file
+      bytes_written = 0
+      created       = false
+      finished      = false
+
+      File.open file, 'rb' do |reader|
+        File.open destination, 'wbx' do |writer|
+          created = true
+          yield DownloadProgress.new(bytes_written:, total_bytes:) if block_given?
+
+          while (chunk = reader.read chunk_size)
+            writer.write chunk
+            bytes_written += chunk.bytesize
+            yield DownloadProgress.new(bytes_written:, total_bytes:) if block_given?
+          end
+        end
+      end
+
+      finished = true
+    ensure
+      FileUtils.rm_f destination if created && !finished
+    end
+
+    # The comic book file the item is
+    def file_path item
+      path = path_for item.id
+      raise ItemNotFoundError, item.id unless path && File.file?(path) && comic_book_file?(path)
+
+      path
+    end
 
     # The subfolders and comic book files in folder, whose ID is id, and in all its subfolders
     def everything folder:, id:

@@ -44,7 +44,46 @@ module ComicBookSource
       page groups:, items:, cursor:
     end
 
+    # Finds the subfolders, then the comic book files, anywhere in the folder, whose names have every
+    # word of query in them, ignoring case and accents, each in natural order of their paths, as a
+    # Listing, a page at a time.
+    #
+    # A file's name is searched without its extension.
+    def search query, cursor: nil
+      words = query.split.map { folded it }
+      return page(groups: [], items: [], cursor:) if words.empty?
+
+      all_groups, all_items = everything folder: root, id: nil
+      groups = all_groups.select { name_has_every?(it.title, words:) }.sort_by { natural_order it.id }
+      items  = all_items.select { name_has_every?(it.title, words:) }.sort_by { natural_order it.id }
+
+      page groups:, items:, cursor:
+    end
+
     private
+
+    # The subfolders and comic book files in folder, whose ID is id, and in all its subfolders
+    def everything folder:, id:
+      groups, items = contents(folder:, id:)
+
+      groups.each do |group|
+        subgroups, subitems = everything folder: File.join(folder, group.title), id: group.id
+        groups += subgroups
+        items  += subitems
+      end
+
+      [groups, items]
+    end
+
+    # Whether name has every one of the (folded) words in it, ignoring case and accents
+    def name_has_every? name, words:
+      folded_name = folded name
+
+      words.all? { folded_name.include? it }
+    end
+
+    # The text in lowercase without accents, so "Pokémon" is "pokemon"
+    def folded(text) = text.unicode_normalize(:nfkd).gsub(/\p{Mn}/, '').downcase
 
     # The page of groups, then items, that starts at cursor: how many come before it, or none when
     # it's nil

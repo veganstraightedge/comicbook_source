@@ -108,4 +108,45 @@ RSpec.describe ComicBookSource::FolderSource do
       end
     end
   end
+
+  describe '#search' do
+    it 'searches the names of everything in it for every word' do
+      listing = source.search 'SAGA 1'
+
+      expect(listing.groups).to be_empty
+      expect(listing.items.map(&:id)).to eq ['Image/Saga/Saga 1.cbz', 'Image/Saga/Saga 10.cbz']
+      expect(listing.next_cursor).to be_nil
+    end
+
+    it 'finds subfolders too, first' do
+      listing = source.search 'saga'
+
+      expect(listing.groups).to eq [ComicBookSource::Group.new(id: 'Image/Saga', title: 'Saga')]
+      expect(listing.items.map(&:id)).to eq ['Image/Saga/Saga 1.cbz', 'Image/Saga/Saga 2.cbz', 'Image/Saga/Saga 10.cbz']
+    end
+
+    it 'ignores accents' do
+      expect(source.search('pokemon').items.map(&:id)).to eq ['Pokémon Adventures 1.cbz']
+    end
+
+    it 'searches titles, not formats' do
+      expect(source.search('cbz')).to eq ComicBookSource::Listing.new
+    end
+
+    it 'finds nothing for a blank query' do
+      expect(source.search('  ')).to eq ComicBookSource::Listing.new
+    end
+
+    it 'searches a page at a time' do
+      source = described_class.new root: library, page_size: 2
+
+      first  = source.search 'saga'
+      second = source.search 'saga', cursor: first.next_cursor
+
+      expect(first.groups.map(&:id)).to eq ['Image/Saga']
+      expect(first.items.map(&:id)).to eq ['Image/Saga/Saga 1.cbz']
+      expect(second.items.map(&:id)).to eq ['Image/Saga/Saga 2.cbz', 'Image/Saga/Saga 10.cbz']
+      expect(second.next_cursor).to be_nil
+    end
+  end
 end

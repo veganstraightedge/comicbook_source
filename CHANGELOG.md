@@ -15,3 +15,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ComicBookSource::Credentials`: what a source needs typed in before it can be used, its `kind`: `:api_key`, `:not_required`, `:token` or `:username_and_password`, with the `fields` to draw a settings form from
 - `ComicBookSource::CredentialField`: one field of that form: its `id`, such as "api_key", its `label`, and whether it's `secret?`
 - `ComicBookSource::DownloadProgress`: how far along a download is: `bytes_written`, `total_bytes` when known, and `fraction_completed`
+- `ComicBookSource::Error` and its subclasses `DestinationExistsError`, `GroupNotFoundError`, `InvalidCursorError`, `ItemNotFoundError` and `UnauthorizedError`, each with a sentence saying what went wrong

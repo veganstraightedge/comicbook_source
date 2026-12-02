@@ -9,3 +9,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - The gem's scaffolding: `ComicBookSource`, scripts, RSpec and RuboCop
+- `ComicBookSource::Item`: one comic book file a source has: its stable `id`, `title`, and what else the source knows: `cover_url`, `file_size`, `format`, such as "cbz", `number`, `publisher`, `series` and `year`

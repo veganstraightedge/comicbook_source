@@ -12,3 +12,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ComicBookSource::Item`: one comic book file a source has: its stable `id`, `title`, and what else the source knows: `cover_url`, `file_size`, `format`, such as "cbz", `number`, `publisher`, `series` and `year`
 - `ComicBookSource::Group`: a place in a source to browse into, such as a folder or a series, with a stable `id` and a `title`
 - `ComicBookSource::Listing`: one page of groups and items, and the `next_cursor` where the next page starts, `nil` on the last page
+- `ComicBookSource::Credentials`: what a source needs typed in before it can be used, its `kind`: `:api_key`, `:not_required`, `:token` or `:username_and_password`, with the `fields` to draw a settings form from
+- `ComicBookSource::CredentialField`: one field of that form: its `id`, such as "api_key", its `label`, and whether it's `secret?`

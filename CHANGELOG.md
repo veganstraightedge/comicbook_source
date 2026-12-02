@@ -16,3 +16,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ComicBookSource::CredentialField`: one field of that form: its `id`, such as "api_key", its `label`, and whether it's `secret?`
 - `ComicBookSource::DownloadProgress`: how far along a download is: `bytes_written`, `total_bytes` when known, and `fraction_completed`
 - `ComicBookSource::Error` and its subclasses `DestinationExistsError`, `GroupNotFoundError`, `InvalidCursorError`, `ItemNotFoundError` and `UnauthorizedError`, each with a sentence saying what went wrong
+- `ComicBookSource::FolderSource`: a folder of comic book files as a source, such as one on a mounted drive. It's named for its folder unless given a `name:`, its `home_url` is the folder's file URL, and it needs no credentials

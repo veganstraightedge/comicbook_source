@@ -59,6 +59,45 @@ RSpec.describe ComicBookSource::FolderSource do
       expect(titles).not_to include 'notes', '.Saga 3'
     end
 
+    it 'lists a page at a time' do
+      source = described_class.new root: library, page_size: 3
+
+      first  = source.browse
+      second = source.browse cursor: first.next_cursor
+
+      expect(first.groups.map(&:id)).to eq ['Dark Horse', 'Image']
+      expect(first.items.map(&:id)).to eq ['Loose Comic.cbt']
+      expect(first.next_cursor).to eq '3'
+      expect(second.groups).to be_empty
+      expect(second.items.map(&:id)).to eq ['Pokémon Adventures 1.cbz']
+      expect(second.next_cursor).to be_nil
+    end
+
+    it 'starts a page among the groups' do
+      source  = described_class.new root: library, page_size: 2
+      listing = source.browse cursor: '1'
+
+      expect(listing.groups.map(&:id)).to eq ['Image']
+      expect(listing.items.map(&:id)).to eq ['Loose Comic.cbt']
+      expect(listing.next_cursor).to eq '3'
+    end
+
+    it 'is an empty last page for a cursor past the end' do
+      expect(source.browse(cursor: '40')).to eq ComicBookSource::Listing.new
+    end
+
+    ['later', '-1', '1.5', '01', ''].each do |cursor|
+      it "raises for a cursor it didn’t give out: #{cursor.inspect}" do
+        expect { source.browse cursor: }.to raise_error(
+          an_instance_of(ComicBookSource::InvalidCursorError).and(having_attributes(cursor:))
+        )
+      end
+    end
+
+    it 'needs room on a page for at least one group or item' do
+      expect { described_class.new root: library, page_size: 0 }.to raise_error ArgumentError
+    end
+
     ['Marvel', 'Image/Saga/Saga 1.cbz', '../Library', 'Image/../Image', '/Image', ''].each do |id|
       it "raises for a group it doesn’t have: #{id.inspect}" do
         group = ComicBookSource::Group.new id:, title: 'Elsewhere'

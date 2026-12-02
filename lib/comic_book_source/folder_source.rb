@@ -10,13 +10,17 @@ module ComicBookSource
     # The formats of the files listed as items, as lowercase extensions
     FORMATS = %w[cb7 cba cbr cbt cbz epub pdf].freeze
 
-    attr_reader :name, :root
+    attr_reader :name, :page_size, :root
 
     # - root: the folder
     # - name: the source's name, the folder's name unless given
-    def initialize root:, name: nil
-      @root = root
-      @name = name || File.basename(root)
+    # - page_size: how many groups and items, together, a listing has at most
+    def initialize root:, name: nil, page_size: 100
+      raise ArgumentError, 'A page needs room for at least one group or item.' unless page_size.positive?
+
+      @root      = root
+      @name      = name || File.basename(root)
+      @page_size = page_size
     end
 
     # The folder, as a file URL
@@ -29,17 +33,40 @@ module ComicBookSource
     # A folder needs no credentials
     def credentials = Credentials.new(kind: :not_required)
 
-    # Lists a folder's subfolders, then its comic book files, each in natural order, as a Listing.
+    # Lists a folder's subfolders, then its comic book files, each in natural order, as a Listing, a
+    # page at a time, starting at cursor, or at the first page when cursor is nil.
     #
     # The folder is the group's, or the source's own when group is nil.
-    def browse group = nil
+    def browse group = nil, cursor: nil
       folder        = folder_path group
       groups, items = contents folder:, id: group&.id
 
-      Listing.new groups:, items:
+      page groups:, items:, cursor:
     end
 
     private
+
+    # The page of groups, then items, that starts at cursor: how many come before it, or none when
+    # it's nil
+    def page groups:, items:, cursor:
+      start       = offset_of cursor
+      finish      = start + page_size
+      item_start  = (start - groups.size).clamp(0..)
+      item_finish = (finish - groups.size).clamp(0..)
+      next_cursor = finish.to_s if finish < groups.size + items.size
+
+      Listing.new groups:      groups[start...finish] || [],
+                  items:       items[item_start...item_finish] || [],
+                  next_cursor:
+    end
+
+    # How many groups and items come before the page cursor starts
+    def offset_of cursor
+      return 0 if cursor.nil?
+      raise InvalidCursorError, cursor unless cursor.match?(/\A(0|[1-9]\d*)\z/)
+
+      cursor.to_i
+    end
 
     # The folder the group is, or the root when group is nil
     def folder_path group
